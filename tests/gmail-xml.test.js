@@ -12,6 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
+import crypto from "node:crypto";
 
 const INDEX = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "index.html");
 // Two inline scripts: the pre-paint theme resolution in <head>, then
@@ -421,6 +422,42 @@ test("external links open in a new tab with noopener noreferrer", () => {
     assert.match(tag, /target="_blank"/, tag);
     assert.match(tag, /rel="noopener noreferrer"/, tag);
   }
+});
+
+test("privacy: no third-party requests; CSP hashes match the inline scripts", () => {
+  const html = fs.readFileSync(INDEX, "utf8");
+  assert.ok(!html.includes("fonts.googleapis.com"));
+  assert.ok(!html.includes("fonts.gstatic.com"));
+  // Every resource-loading tag is same-origin. The Open Gmail anchor
+  // and the canonical/og URLs are navigation/metadata, not requests
+  // the page makes.
+  const tags = [...html.matchAll(/<(?:script|link|img)\b[^>]*>/g)].map((m) => m[0]);
+  for (const tag of tags) {
+    if (tag.includes('rel="canonical"')) continue;
+    assert.ok(!/(?:src|href)="https?:/.test(tag), tag);
+  }
+  // CSP locks the page down, and carries a sha256 for each inline
+  // script — recomputed here so a script edit can't silently break
+  // the page under its own policy.
+  const csp = html.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
+  assert.match(csp, /connect-src 'none'/);
+  assert.match(csp, /object-src 'none'/);
+  assert.match(csp, /form-action 'none'/);
+  assert.ok(!/script-src[^;]*'unsafe-inline'/.test(csp), "scripts run by hash, not unsafe-inline");
+  const bodies = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  assert.equal(bodies.length, 2);
+  for (const body of bodies) {
+    const hash = crypto.createHash("sha256").update(body, "utf8").digest("base64");
+    assert.ok(csp.includes(`'sha256-${hash}'`), "CSP is missing an inline script's hash");
+  }
+  // The self-hosted fonts exist where the CSS points, licenses included.
+  for (const f of ["assets/fonts/dm-sans-latin.woff2", "assets/fonts/jetbrains-mono-latin.woff2",
+                   "assets/fonts/OFL-DM-Sans.txt", "assets/fonts/OFL-JetBrains-Mono.txt", "favicon.svg"]) {
+    assert.ok(fs.existsSync(path.resolve(path.dirname(INDEX), f)), f);
+  }
+  assert.ok(html.includes("assets/fonts/dm-sans-latin.woff2"));
+  assert.ok(html.includes("assets/fonts/jetbrains-mono-latin.woff2"));
+  assert.match(html, /<meta name="description" content="[^"]+"/);
 });
 
 test("filter count sits in the view row, right of the Cards/Table toggle", () => {

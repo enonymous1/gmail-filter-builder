@@ -4,12 +4,21 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<link rel="icon" href="data:," />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-p1M9yDOspI7inuFcE0anM0z2hrVl02m1toCAiQgfVaM=' 'sha256-zYcS4m6z5LFo1g45DPcHWRAgoaRT9da8fJ2SIWYOB9c='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'self'; form-action 'none'; object-src 'none'" />
 <title>Gmail Filter Builder</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700;9..40,800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<meta name="description" content="Build Gmail filters in your browser and export them as Gmail's own import XML — no sign-in, no server. Security check, merge similar filters, and find filters missing a label." />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Gmail Filter Builder" />
+<meta property="og:description" content="Build Gmail filters in your browser and export them as Gmail's own import XML — no sign-in, no server. Security check, merge similar filters, and find filters missing a label." />
+<meta property="og:url" content="https://enonymous1.github.io/gmail-filter-builder/" />
+<link rel="canonical" href="https://enonymous1.github.io/gmail-filter-builder/" />
+<link rel="icon" href="favicon.svg" type="image/svg+xml" />
 <style>
+  /* Self-hosted typefaces (latin variable subsets; SIL OFL 1.1, see
+     assets/fonts/). No third-party requests — the privacy claim is
+     literal, and the CSP above (connect-src 'none') enforces it. */
+  @font-face{font-family:"DM Sans";font-style:normal;font-weight:400 800;font-display:swap;src:url("assets/fonts/dm-sans-latin.woff2?v=1") format("woff2")}
+  @font-face{font-family:"JetBrains Mono";font-style:normal;font-weight:400 600;font-display:swap;src:url("assets/fonts/jetbrains-mono-latin.woff2?v=1") format("woff2")}
   /* One palette (warm paper), two resolved themes. data-theme-mode
      (light/dark/auto) is the stored preference and drives which
      picker icon shows; data-theme is the resolved theme. Both are
