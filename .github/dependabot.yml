@@ -1,0 +1,13 @@
+version: 2
+updates:
+  # Actions only: the app has no runtime dependencies, so there is no
+  # npm ecosystem to watch. Grouped monthly so action bumps arrive
+  # as one reviewable PR instead of a drip of single-action PRs.
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+    groups:
+      github-actions:
+        patterns:
+          - "*"

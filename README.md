@@ -32,7 +32,7 @@ Everything runs locally in your browser. There is no backend, no account, and no
 - Export as `gmail-filters.xml` (download or copy to clipboard), with a live XML preview
 - Import an existing Gmail `mailFilters.xml` export — drag the file onto the drop zone, browse for it, or paste the XML — and edit those filters
 - Clear all: one button empties the list, with a confirm first (even for just the starter examples); a cleared list stays empty on reload
-- System-aware light / dark theme; responsive down to mobile widths, with the filter list in two columns on wide displays
+- Light / Dark / Auto theme picker (Auto is the default and follows the OS live; the choice is stored as the mode, not the resolved theme); thin themed scrollbars; responsive down to mobile widths, with the filter list in two columns on wide displays
 
 ### Review tools
 
@@ -65,7 +65,7 @@ git clone https://github.com/enonymous1/gmail-filter-builder.git
 cd gmail-filter-builder
 ```
 
-No install step — there are no dependencies to install. The whole app is `index.html` (plus this README, `LICENSE`, and an empty `.nojekyll` so GitHub Pages serves it as-is).
+No install step — there are no dependencies to install. The whole app is `index.html`, `favicon.svg`, and the self-hosted fonts in `assets/fonts/` (plus this README, `LICENSE`, and an empty `.nojekyll` so GitHub Pages serves it as-is).
 
 Alternatively, download the repository as a ZIP from GitHub and extract it. Either way, you have everything.
 
@@ -74,15 +74,24 @@ Alternatively, download the repository as a ZIP from GitHub and extract it. Eith
 ```
 gmail-filter-builder/
 ├── index.html            # The entire app: markup, CSS, and JavaScript in one file
+├── favicon.svg           # Site icon (red filter funnel)
+├── assets/fonts/         # Self-hosted DM Sans + JetBrains Mono (latin variable subsets, OFL)
 ├── README.md             # This file
+├── AGENTS.md             # Per-repo agent notes: commands, boundaries, doc pointers
 ├── LICENSE               # MIT
 ├── .nojekyll            # Tells GitHub Pages not to run Jekyll
-├── .github/workflows/test.yml  # CI: runs node --test on push / PR
+├── .github/
+│   ├── workflows/test.yml  # CI: runs node --test on push / PR
+│   └── dependabot.yml      # Monthly grouped GitHub Actions bumps
+├── demo/
+│   └── demo-filters.xml  # 18-filter import for the YouTube tutorial scenes
 ├── tests/
-│   └── gmail-xml.test.js # node:test, zero deps: XML contract, validation, persistence
+│   └── gmail-xml.test.js # node:test, zero deps: XML contract, validation, persistence, guards
 └── docs/
     ├── STAFF-REVIEW.md   # Staff-level code review (2026-11-13) with dated notes per change
     ├── GAS-VERSION.md    # Sketch of a Google Apps Script companion deployment (not built)
+    ├── DEMO-SETUP.md     # Tutorial scene runbook (pairs with demo/demo-filters.xml)
+    ├── workflows.md      # What CI runs, who publishes each action, and why
     └── assets/
         ├── architecture.svg   # Data-flow diagram (referenced below)
         ├── hero.png           # Screenshot — capture before publishing (see shot list)
@@ -92,7 +101,7 @@ gmail-filter-builder/
 
 ## Local Development
 
-Open the file directly — it works from `file://`, since the app makes no network requests of its own (the only external request is the Google Fonts stylesheet, which falls back to system fonts offline):
+Open the file directly — it works from `file://`, since the app makes no network requests at all: the typefaces are self-hosted in `assets/fonts/`, and if you open a lone copy of `index.html` without that folder they simply fall back to system fonts:
 
 ```sh
 open index.html        # macOS
@@ -107,13 +116,13 @@ python3 -m http.server 8000
 # then open http://localhost:8000/
 ```
 
-There is no build and no watcher. There is a test runner: the Gmail XML contract, validation, persistence, search-query, and dialog code are covered by `tests/gmail-xml.test.js` (Node's built-in runner, zero dependencies), which executes the real script from `index.html` in a stub DOM via the `window.__gmailFilterBuilder` test seam. Run it before committing:
+There is no build and no watcher. There is a test runner: the Gmail XML contract, validation, persistence, search-query, and dialog code are covered by `tests/gmail-xml.test.js` (Node's built-in runner, zero dependencies), which executes the real scripts from `index.html` (the pre-paint theme resolution, then the app) in a stub DOM via the `window.__gmailFilterBuilder` test seam. Run it before committing:
 
 ```sh
 node --test tests/gmail-xml.test.js
 ```
 
-CI runs the same command on every push and pull request (`.github/workflows/test.yml`). Edit `index.html`, refresh the browser, and check the change — and run the tests whenever you touch `propsFor()`, `parseFiltersFromXML()`, `validateFilter()`, or the filter model. The remaining architectural weakness the staff review calls out is that the app is one ~2,400-line file with no modules and no types, so the review proposes splitting it into modules before the next feature lands.
+CI runs the same command on every push and pull request (`.github/workflows/test.yml`). Edit `index.html`, refresh the browser, and check the change — and run the tests whenever you touch `propsFor()`, `parseFiltersFromXML()`, `validateFilter()`, or the filter model. The remaining architectural weakness the staff review calls out is that the app is one ~2,600-line file with no modules and no types, so the review proposes splitting it into modules before the next feature lands.
 
 ### Manual smoke checklist
 
@@ -121,7 +130,7 @@ CI runs the same command on every push and pull request (`.github/workflows/test
 2. Click **Download .xml** — the file contains `<feed xmlns="http://www.w3.org/2005/Atom">`, `<title>Mail Filters</title>`, and `shouldArchive` (not `shouldSkipArchive`) for a Skip-Inbox filter.
 3. Import that same file back via **Import Filters** (drop the file or paste the XML) — the dialog closes and the filters reappear with Skip Inbox and size intact.
 4. Try adding a filter with no match and no action — the form shows an error and adds nothing.
-5. Toggle the OS light/dark theme — the page follows it, with no unreadable text in either mode.
+5. Open the theme picker (top-right icon): Auto follows the OS light/dark setting live; Light and Dark pin the theme and survive a reload. No unreadable text in either mode.
 6. Switch the list to **Table** view — the same filters appear as rows, and switching back to Cards shows the cards again.
 
 ## Deployment
@@ -136,7 +145,7 @@ This is a static site. Any static host works; GitHub Pages is the default.
 
 ### Any other static host
 
-Upload `index.html` (and `.nojekyll`, if the host is GitHub Pages) to the host's web root — Netlify Drop, Cloudflare Pages, Vercel, or any plain file server. No server-side code, environment variables, or redirects are needed.
+Upload `index.html`, `favicon.svg`, and `assets/` (and `.nojekyll`, if the host is GitHub Pages) to the host's web root — Netlify Drop, Cloudflare Pages, Vercel, or any plain file server. No server-side code, environment variables, or redirects are needed.
 
 ## Usage
 
@@ -186,7 +195,7 @@ For the full analysis — what is solid, what is fragile, and what to fix first 
 
 ## Privacy
 
-Everything runs locally in your browser. No account, no server, no analytics, no data sent anywhere. The only network request the page makes is to Google Fonts for its two typefaces, which degrade to system fonts offline.
+Everything runs locally in your browser. No account, no server, no analytics, no data sent anywhere — and no third-party requests at all: the two typefaces (DM Sans, JetBrains Mono) are self-hosted in `assets/fonts/`, and a Content-Security-Policy (`connect-src 'none'`) makes the browser enforce it. Filters autosave to `localStorage` on this device only.
 
 ## Contributing
 
