@@ -399,6 +399,30 @@ test("theme tokens: two blocks, no prefers-color-scheme media query in CSS", () 
   assert.equal([...html.matchAll(/<script>[\s\S]*?<\/script>/g)].length, 2);
 });
 
+test("styled scrollbars and focus rings are in the CSS", () => {
+  const html = fs.readFileSync(INDEX, "utf8");
+  const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
+  assert.match(css, /scrollbar-width:thin/);
+  assert.match(css, /scrollbar-color:var\(--scrollbar-thumb\) transparent/);
+  assert.match(css, /\*::-webkit-scrollbar\{width:8px;height:8px\}/);
+  assert.match(css, /\*::-webkit-scrollbar-track\{background:transparent\}/);
+  assert.match(css, /scrollbar-gutter:stable/);
+  assert.match(css, /html\[data-theme="light"\]\{[^}]*--scrollbar-thumb:/);
+  assert.match(css, /html\[data-theme="dark"\]\{[^}]*--scrollbar-thumb:/);
+  assert.match(css, /button:focus-visible/);
+  assert.match(css, /\.search-row:focus-within/);
+});
+
+test("external links open in a new tab with noopener noreferrer", () => {
+  const html = fs.readFileSync(INDEX, "utf8");
+  const anchors = [...html.matchAll(/<a [^>]*href="https?:[^"]+"[^>]*>/g)];
+  assert.ok(anchors.length >= 1, "expected at least the Open Gmail link");
+  for (const [tag] of anchors) {
+    assert.match(tag, /target="_blank"/, tag);
+    assert.match(tag, /rel="noopener noreferrer"/, tag);
+  }
+});
+
 test("filter count sits in the view row, right of the Cards/Table toggle", () => {
   const html = fs.readFileSync(INDEX, "utf8");
   // The count is no longer in the toolbar (which now holds only buttons).

@@ -22,7 +22,7 @@
     --green:#188038; --green-soft:#e6f4ea; --yellow:#b06000; --yellow-soft:#fef7e0;
     --chip:#f1eee6; --input:#ffffff;
     --shadow:0 1px 2px rgba(25,28,31,.05),0 8px 28px rgba(25,28,31,.06);
-    --radius:16px;
+    --radius:16px; --scrollbar-thumb:#c9c2b2;
     color-scheme:light;
   }
   html[data-theme="dark"]{
@@ -32,14 +32,21 @@
     --green:#81c995; --green-soft:#1f3325; --yellow:#fdd663; --yellow-soft:#3a3120;
     --chip:#262a2e; --input:#15181a;
     --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.25);
+    --scrollbar-thumb:#3a4046;
     color-scheme:dark;
   }
-  *{box-sizing:border-box}
-  html{scroll-behavior:smooth}
+  *{box-sizing:border-box;scrollbar-width:thin;scrollbar-color:var(--scrollbar-thumb) transparent}
+  *::-webkit-scrollbar{width:8px;height:8px}
+  *::-webkit-scrollbar-track{background:transparent}
+  *::-webkit-scrollbar-thumb{background:var(--scrollbar-thumb);border-radius:4px}
+  html{scroll-behavior:smooth;scrollbar-gutter:stable}
   body{margin:0;background:var(--bg);color:var(--ink);font-family:"DM Sans",system-ui,-apple-system,Segoe UI,sans-serif;-webkit-font-smoothing:antialiased}
   button,[role="button"],select,summary,input:not([type="checkbox"]){min-height:40px}
   button{font:inherit;cursor:pointer}
   a{color:var(--blue)}
+  button:focus-visible,a:focus-visible,summary:focus-visible,select:focus-visible,input[type=checkbox]:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  .field select:focus-visible{outline:none} /* the field focus ring already shows */
+  .search-row:focus-within,.drop-zone:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
   .wrap{max-width:1180px;margin:0 auto;padding:28px 20px 64px}
   /* ---------- Theme picker ---------- */
   /* One bare colorized icon, top right; the dropdown carries icon +
@@ -391,7 +398,7 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg>
           Start building
         </button>
-        <a class="btn ghost" href="https://mail.google.com/mail/u/0/" target="_blank" rel="noopener">Open Gmail ↗</a>
+        <a class="btn ghost" href="https://mail.google.com/mail/u/0/" target="_blank" rel="noopener noreferrer">Open Gmail ↗</a>
       </div>
       <p class="hero-hint">Then in Gmail: gear icon → <b>See all settings</b> → <b>Filters and Blocked Addresses</b> → <b>Import filters</b>.</p>
     </div>
