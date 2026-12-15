@@ -33,6 +33,26 @@ Everything runs locally in your browser. There is no backend, no account, and no
 - Light / Dark / Auto theme picker (Auto is the default and follows the OS live; the choice is stored as the mode, not the resolved theme); thin themed scrollbars; responsive down to mobile widths, with the filter list in two columns on wide displays
 - **How it works** dialog (top row, next to the theme picker; deep-linkable as `#how-it-works`): why Gmail uses labels instead of folders, a short history of Gmail/filters/categories, an inline-SVG flow diagram of the export → edit → import round trip, the 1,000-filter limit and the review tools, and the privacy model — static content only, no external requests
 
+### Screenshots
+
+Captured from the live site with demo filters seeded.
+
+| Light | Dark |
+| --- | --- |
+| ![Gmail Filter Builder in light theme — hero headline, round-trip steps, and the five template cards](docs/assets/hero.png) | ![Gmail Filter Builder in dark theme — hero headline, round-trip steps, and the five template cards](docs/assets/hero-dark.png) |
+
+Desktop, light and dark (Auto follows the OS).
+
+![Builder dialog with the Newsletters template loaded — match fields on the left, actions on the right, filter cards behind](docs/assets/builder-dialog.png)
+
+The builder: what a message matches on the left, what Gmail should do on the right.
+
+| Mobile, light | Mobile, dark |
+| --- | --- |
+| <img src="docs/assets/mobile-light.png" width="360" alt="Gmail Filter Builder mobile view in light theme — stacked hero and round-trip steps"> | <img src="docs/assets/mobile-dark.png" width="360" alt="Gmail Filter Builder mobile view in dark theme — stacked hero and round-trip steps"> |
+
+Mobile view, light and dark.
+
 ### Review tools
 
 For a list imported from Gmail — especially one near the 1,000-filter limit — three toolbar buttons review it and offer fixes. Nothing changes until you apply a fix; each one is listed separately, and the report refreshes after each one. Download the XML first as a backup.
@@ -92,7 +112,11 @@ gmail-filter-builder/
     ├── workflows.md      # What CI runs, who publishes each action, and why
     └── assets/
         ├── architecture.svg   # Data-flow diagram (referenced below)
-        ├── hero.png           # Hero screenshot, captured from the live site (referenced above)
+        ├── hero.png           # Hero screenshot, light, captured from the live site
+        ├── hero-dark.png      # Hero screenshot, dark
+        ├── builder-dialog.png # Builder dialog with the Newsletters template loaded
+        ├── mobile-light.png   # Mobile view, light (Pixel 7 emulation)
+        ├── mobile-dark.png    # Mobile view, dark (Pixel 7 emulation)
         ├── import-dialog.png  # Planned screenshot — not captured yet
         └── round-trip.gif     # Planned animated demo — not captured yet
 ```
