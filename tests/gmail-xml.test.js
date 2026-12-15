@@ -14,7 +14,9 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 
 const INDEX = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "index.html");
-const script = fs.readFileSync(INDEX, "utf8").match(/<script>([\s\S]*)<\/script>/)[1];
+// Two inline scripts: the pre-paint theme resolution in <head>, then
+// the app. Run both, in order, like the browser does.
+const scripts = [...fs.readFileSync(INDEX, "utf8").matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
 
 // --- Minimal DOM stubs (the app only needs these at load + render) -----
 class El {
@@ -54,6 +56,8 @@ function makeDocument() {
   const byId = new Map();
   return {
     documentElement: new El("html"),
+    _listeners: {},
+    addEventListener(t, fn) { (this._listeners[t] ||= []).push(fn); },
     getElementById(id) {
       if (!byId.has(id)) byId.set(id, new El("div"));
       return byId.get(id);
@@ -94,8 +98,16 @@ class FakeDOMParser {
   }
 }
 
-function runApp(storage) {
+function runApp(storage, options) {
+  const opts = options || {};
   const state = { confirmAnswer: true };
+  const mediaListeners = [];
+  const media = {
+    matches: !!opts.prefersDark,
+    media: "(prefers-color-scheme: dark)",
+    addEventListener: (t, fn) => { if (t === "change") mediaListeners.push(fn); },
+    addListener: (fn) => mediaListeners.push(fn),
+  };
   const sandbox = {
     document: makeDocument(),
     localStorage: storage,
@@ -105,13 +117,15 @@ function runApp(storage) {
     setTimeout, clearTimeout,
     Blob, URL, Event,
     confirm: () => state.confirmAnswer,
+    matchMedia: () => media,
   };
   sandbox.window = sandbox;
   sandbox.globalThis = sandbox;
   vm.createContext(sandbox);
-  vm.runInContext(script, sandbox);
+  for (const script of scripts) vm.runInContext(script, sandbox);
   const seam = sandbox.window.__gmailFilterBuilder;
   seam._setConfirm = (v) => { state.confirmAnswer = v; };
+  seam._setPrefersDark = (v) => { media.matches = v; mediaListeners.forEach((fn) => fn({ matches: v })); };
   seam._document = sandbox.document;
   return seam;
 }
@@ -292,32 +306,97 @@ test("deleting a filter asks first; a no leaves it in place", () => {
   assert.equal(app.getFilters().length, 0);
 });
 
-test("theme toggle: button names the theme it switches to; choice persists", () => {
+test("theme picker: Auto is the default and follows the OS live", () => {
   const storage = makeStorage();
-  const app = runApp(storage);
+  const app = runApp(storage); // light OS
   const doc = app._document;
-  // No saved choice: the stub has no matchMedia, so the system reads light.
+  assert.equal(app.getThemeMode(), "auto");
   assert.equal(app.getTheme(), "light");
-  assert.equal(doc.getElementById("themeLabel").textContent, "Dark");
-  assert.equal(doc.documentElement.getAttribute("data-theme"), null);
-  // Toggle to dark: attribute set, choice saved, button flips.
-  doc.getElementById("themeBtn")._listeners.click[0]();
+  assert.equal(doc.documentElement.getAttribute("data-theme-mode"), "auto");
+  assert.equal(doc.documentElement.getAttribute("data-theme"), "light");
+  assert.equal(doc.getElementById("themePickerBtn").getAttribute("aria-label"), "Theme: Auto");
+  assert.equal(doc.getElementById("themeOptAuto").getAttribute("aria-checked"), "true");
+  assert.equal(doc.getElementById("themeOptDark").getAttribute("aria-checked"), "false");
+  // OS flips to dark: Auto follows, and nothing gets stored.
+  app._setPrefersDark(true);
   assert.equal(app.getTheme(), "dark");
-  assert.equal(doc.documentElement.getAttribute("data-theme"), "dark");
-  assert.equal(doc.getElementById("themeLabel").textContent, "Light");
-  assert.equal(storage.getItem("gmail-filter-builder/theme"), "dark");
-  // A fresh page with the saved choice applies it on load.
-  const app2 = runApp(storage);
-  const doc2 = app2._document;
-  assert.equal(app2.getTheme(), "dark");
-  assert.equal(doc2.documentElement.getAttribute("data-theme"), "dark");
-  assert.equal(doc2.getElementById("themeLabel").textContent, "Light");
+  assert.equal(app.getThemeMode(), "auto");
+  assert.equal(storage.getItem("gmail-filter-builder/theme"), null);
 });
 
-test("theme override blocks carry the light and dark palettes", () => {
+test("theme picker: explicit pick persists as the mode and ignores the OS", () => {
+  const storage = makeStorage();
+  const app = runApp(storage, { prefersDark: true });
+  const doc = app._document;
+  assert.equal(app.getTheme(), "dark"); // Auto on a dark OS
+  // Open the dropdown and pick Light.
+  doc.getElementById("themePickerBtn")._listeners.click[0]();
+  assert.equal(doc.getElementById("themeMenu").hidden, false);
+  assert.equal(doc.getElementById("themePickerBtn").getAttribute("aria-expanded"), "true");
+  doc.getElementById("themeOptLight")._listeners.click[0]();
+  assert.equal(app.getThemeMode(), "light");
+  assert.equal(app.getTheme(), "light");
+  assert.equal(storage.getItem("gmail-filter-builder/theme"), "light");
+  assert.equal(doc.getElementById("themeMenu").hidden, true);
+  assert.equal(doc.getElementById("themeOptLight").getAttribute("aria-checked"), "true");
+  // OS changes no longer move it.
+  app._setPrefersDark(false);
+  app._setPrefersDark(true);
+  assert.equal(app.getTheme(), "light");
+  // A fresh page applies the stored mode (head script, before paint).
+  const app2 = runApp(storage, { prefersDark: true });
+  assert.equal(app2.getThemeMode(), "light");
+  assert.equal(app2.getTheme(), "light");
+  // Back to Auto: follows the OS again; the stored value is the mode.
+  app2.setThemeMode("auto");
+  assert.equal(storage.getItem("gmail-filter-builder/theme"), "auto");
+  assert.equal(app2.getTheme(), "dark");
+});
+
+test("theme picker: a legacy toggle value carries over as an explicit mode", () => {
+  const storage = makeStorage();
+  storage.setItem("gmail-filter-builder/theme", "dark"); // old toolbar toggle
+  const app = runApp(storage); // light OS
+  assert.equal(app.getThemeMode(), "dark");
+  assert.equal(app.getTheme(), "dark");
+});
+
+test("theme picker: outside click and Escape close the menu", () => {
+  const app = runApp(makeStorage());
+  const doc = app._document;
+  const btn = doc.getElementById("themePickerBtn");
+  const menu = doc.getElementById("themeMenu");
+  btn._listeners.click[0]();
+  assert.equal(menu.hidden, false);
+  // Click inside the picker keeps it open; outside closes it.
+  doc._listeners.click.forEach((fn) => fn({ target: doc.getElementById("themePicker") }));
+  assert.equal(menu.hidden, false);
+  doc._listeners.click.forEach((fn) => fn({ target: doc.getElementById("templates") }));
+  assert.equal(menu.hidden, true);
+  assert.equal(btn.getAttribute("aria-expanded"), "false");
+  // Escape on an option closes too.
+  btn._listeners.click[0]();
+  doc.getElementById("themeOptDark")._listeners.keydown[0]({ key: "Escape", preventDefault() {} });
+  assert.equal(menu.hidden, true);
+});
+
+test("theme tokens: two blocks, no prefers-color-scheme media query in CSS", () => {
   const html = fs.readFileSync(INDEX, "utf8");
   assert.match(html, /html\[data-theme="light"\]\{[^}]*--bg:#f6f4ef/);
   assert.match(html, /html\[data-theme="dark"\]\{[^}]*--bg:#121416/);
+  const css = html.match(/<style>([\s\S]*?)<\/style>/)[1];
+  assert.ok(!css.includes("prefers-color-scheme"),
+    "CSS must not branch on the OS; data-theme carries the resolved theme");
+  // Picker icon shows by mode, colorized per spec.
+  assert.match(css, /html\[data-theme-mode="light"\] \.theme-icon-light/);
+  assert.match(css, /\.theme-icon-light\{color:#d97706\}/);
+  assert.match(css, /\.theme-icon-dark\{color:#2563eb\}/);
+  assert.match(css, /\.theme-picker-menu\[hidden\]\{display:none\}/);
+  // The old toolbar toggle is gone.
+  assert.ok(!html.includes('id="themeBtn"'));
+  assert.ok(!html.includes('id="themeLabel"'));
+  // Exactly two inline scripts: pre-paint + app (the CSP hashes cover both).
+  assert.equal([...html.matchAll(/<script>[\s\S]*?<\/script>/g)].length, 2);
 });
 
 test("filter count sits in the view row, right of the Cards/Table toggle", () => {
