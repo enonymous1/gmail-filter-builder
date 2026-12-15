@@ -36,6 +36,7 @@ Everything runs locally in your browser. There is no backend, no account, and no
 - Import an existing Gmail `mailFilters.xml` export — drag the file onto the drop zone, browse for it, or paste the XML — and edit those filters. Exact duplicates (same match, same actions) are skipped and counted in the confirmation toast, so importing the same file twice changes nothing
 - Clear all: one button empties the list, with a confirm first (even for just the starter examples); a cleared list stays empty on reload
 - Light / Dark / Auto theme picker (Auto is the default and follows the OS live; the choice is stored as the mode, not the resolved theme); thin themed scrollbars; responsive down to mobile widths, with the filter list in two columns on wide displays
+- **How it works** dialog (top row, next to the theme picker; deep-linkable as `#how-it-works`): why Gmail uses labels instead of folders, a short history of Gmail/filters/categories, an inline-SVG flow diagram of the export → edit → import round trip, the 1,000-filter limit and the review tools, and the privacy model — static content only, no external requests
 
 ### Review tools
 
@@ -124,7 +125,7 @@ There is no build and no watcher. There is a test runner: the Gmail XML contract
 node --test tests/gmail-xml.test.js
 ```
 
-CI runs the same command on every push and pull request (`.github/workflows/test.yml`). Edit `index.html`, refresh the browser, and check the change — and run the tests whenever you touch `propsFor()`, `parseFiltersFromXML()`, `validateFilter()`, or the filter model. The remaining architectural weakness the staff review calls out is that the app is one ~2,650-line file with no modules and no types, so the review proposes splitting it into modules before the next feature lands.
+CI runs the same command on every push and pull request (`.github/workflows/test.yml`). Edit `index.html`, refresh the browser, and check the change — and run the tests whenever you touch `propsFor()`, `parseFiltersFromXML()`, `validateFilter()`, or the filter model. The remaining architectural weakness the staff review calls out is that the app is one ~2,800-line file with no modules and no types, so the review proposes splitting it into modules before the next feature lands.
 
 ### Manual smoke checklist
 

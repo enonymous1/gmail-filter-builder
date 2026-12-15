@@ -109,10 +109,18 @@ function runApp(storage, options) {
     addEventListener: (t, fn) => { if (t === "change") mediaListeners.push(fn); },
     addListener: (fn) => mediaListeners.push(fn),
   };
+  const loc = { hash: opts.hash || "", pathname: "/", search: "" };
   const sandbox = {
     document: makeDocument(),
     localStorage: storage,
     navigator: {},
+    location: loc,
+    history: {
+      replaceState: (state, title, url) => {
+        const i = String(url || "").indexOf("#");
+        loc.hash = i >= 0 ? String(url).slice(i) : "";
+      },
+    },
     DOMParser: typeof DOMParser !== "undefined" ? DOMParser : FakeDOMParser,
     console,
     setTimeout, clearTimeout,
@@ -128,6 +136,7 @@ function runApp(storage, options) {
   seam._setConfirm = (v) => { state.confirmAnswer = v; };
   seam._setPrefersDark = (v) => { media.matches = v; mediaListeners.forEach((fn) => fn({ matches: v })); };
   seam._document = sandbox.document;
+  seam._location = loc;
   return seam;
 }
 
@@ -1558,3 +1567,50 @@ test("noLabelFilters returns every filter without a label action", () => {
   assert.equal(app.noLabelFilters(list).length, 2);
 });
 
+
+test("how it works: opens/closes via seam and syncs the hash", () => {
+  const app = runApp(makeStorage());
+  const dlg = app.getHowDialog();
+  assert.equal(dlg.open, false);
+  assert.equal(app._location.hash, "");
+  app.openHowDialog();
+  assert.equal(dlg.open, true);
+  assert.equal(app._location.hash, "#how-it-works");
+  // The stub's close() does not fire the close event; fire it the way
+  // the browser does after Esc / backdrop / Close button.
+  dlg.close();
+  dlg._listeners.close.forEach((fn) => fn());
+  assert.equal(dlg.open, false);
+  assert.equal(app._location.hash, "");
+});
+
+test("how it works: #how-it-works on load opens the dialog", () => {
+  const app = runApp(makeStorage(), { hash: "#how-it-works" });
+  assert.equal(app.getHowDialog().open, true);
+  const plain = runApp(makeStorage());
+  assert.equal(plain.getHowDialog().open, false);
+});
+
+test("how it works: top-row link, dialog content, source links guarded", () => {
+  const html = fs.readFileSync(INDEX, "utf8");
+  // The link sits in the top row, left of the theme picker.
+  const topRow = html.indexOf('class="top-row"');
+  const howBtn = html.indexOf('id="howBtn"');
+  const picker = html.indexOf('id="themePicker"');
+  assert.ok(topRow !== -1 && howBtn > topRow && howBtn < picker);
+  assert.ok(html.includes(">How it works</button>"));
+  // Dialog carries the history, the inline SVG flow, and sources.
+  const dlgStart = html.indexOf('id="howDialog"');
+  const dlg = html.slice(dlgStart, html.indexOf("</dialog>", dlgStart));
+  assert.ok(dlg.includes("how-timeline"));
+  assert.ok(dlg.includes('class="how-flow"'));
+  assert.ok(dlg.includes("1,000"));
+  // No external resources in the dialog — anchors only, all guarded.
+  assert.ok(!/<img|<script|<link/.test(dlg));
+  const anchors = [...dlg.matchAll(/<a [^>]*href="(https:[^"]*)"[^>]*>/g)];
+  assert.ok(anchors.length >= 3);
+  for (const a of anchors) {
+    assert.ok(a[0].includes('target="_blank"'), a[0]);
+    assert.ok(a[0].includes('rel="noopener noreferrer"'), a[0]);
+  }
+});
