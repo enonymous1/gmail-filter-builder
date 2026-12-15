@@ -57,8 +57,6 @@ Never:
   changes (features, layout, privacy claim).
 - `docs/STAFF-REVIEW.md` — read before structural changes; append a
   dated note per shipped change.
-- `docs/GAS-VERSION.md` — Apps Script companion sketch; read before
-  proposing sync/live-edit features. Not built.
 - `docs/DEMO-SETUP.md` + `demo/demo-filters.xml` — tutorial scenes;
   read before changing starter examples or review-tool output.
 - `docs/workflows.md` — what CI runs and why.

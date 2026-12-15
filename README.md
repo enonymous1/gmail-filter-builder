@@ -92,7 +92,6 @@ gmail-filter-builder/
 │   └── gmail-xml.test.js # node:test, zero deps: XML contract, validation, persistence, guards
 └── docs/
     ├── STAFF-REVIEW.md   # Staff-level code review (2026-11-13) with dated notes per change
-    ├── GAS-VERSION.md    # Sketch of a Google Apps Script companion deployment (not built)
     ├── DEMO-SETUP.md     # Tutorial scene runbook (pairs with demo/demo-filters.xml)
     ├── workflows.md      # What CI runs, who publishes each action, and why
     └── assets/
