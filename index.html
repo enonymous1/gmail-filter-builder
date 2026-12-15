@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="color-scheme" content="light dark" />
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-p1M9yDOspI7inuFcE0anM0z2hrVl02m1toCAiQgfVaM=' 'sha256-zYcS4m6z5LFo1g45DPcHWRAgoaRT9da8fJ2SIWYOB9c='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'self'; form-action 'none'; object-src 'none'" />
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'sha256-p1M9yDOspI7inuFcE0anM0z2hrVl02m1toCAiQgfVaM=' 'sha256-RcSAUIBGROQKTNRl0UeMNelf6Y5mgZ7tCaLHAa9cvMI='; style-src 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'self'; form-action 'none'; object-src 'none'" />
 <title>Gmail Filter Builder</title>
 <meta name="description" content="Build Gmail filters in your browser and export them as Gmail's own import XML — no sign-in, no server. Security check, merge similar filters, and find filters missing a label." />
 <meta property="og:type" content="website" />
@@ -2537,10 +2537,29 @@
         removedExamples = filters.filter(function(f){ return f.example; }).length;
         filters = filters.filter(function(f){ return !f.example; });
       }
-      parsed.filters.forEach(function(f){ filters.push(f); });
+      // Exact duplicates are skipped, not imported twice — importing
+      // the same file again should be a no-op. "Exact" is dupKey:
+      // identical criteria + identical actions (the name is not in
+      // the XML, so it doesn't count), the same key Merge Similar
+      // uses. Checked against the current list (starters already
+      // removed above) and against earlier filters in this file, so
+      // duplicates inside one file collapse too. Near-duplicates —
+      // same sender, different actions — still import; they are
+      // Merge Similar's job.
+      var seen = {};
+      filters.forEach(function(f){ seen[dupKey(f)] = true; });
+      var imported = 0, duplicates = 0;
+      parsed.filters.forEach(function(f){
+        var k = dupKey(f);
+        if (seen[k]){ duplicates++; return; }
+        seen[k] = true;
+        filters.push(f);
+        imported++;
+      });
       render();
       var d = $("importDialog"); if (d.open) d.close();
-      var msg = "Imported " + parsed.filters.length + " filter" + (parsed.filters.length === 1 ? "" : "s") + ".";
+      var msg = "Imported " + imported + " filter" + (imported === 1 ? "" : "s") + ".";
+      if (duplicates) msg += " " + duplicates + " duplicate" + (duplicates === 1 ? "" : "s") + " skipped (already in your list).";
       if (removedExamples) msg += " The starter example" + (removedExamples === 1 ? "" : "s") + " " + (removedExamples === 1 ? "was" : "were") + " removed.";
       if (parsed.skipped.length) {
         msg += " " + parsed.skipped.length + " skipped (" + parsed.skipped.map(function (s) { return "#" + s.entry + ": " + s.reason; }).join("; ") + ").";

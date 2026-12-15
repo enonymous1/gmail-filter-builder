@@ -645,6 +645,59 @@ test("import modal: opens, imports, and closes on success", () => {
   assert.equal(app.getFilters()[0].from, "real@example.com");
 });
 
+test("import skips exact duplicates and reports them in the toast", () => {
+  const prop = (n, v) => `<apps:property name="${n}" value="${v}"/>`;
+  const entry = (id, props) => `
+<entry><category term="filter"/><title>Mail Filter</title><id>tag:mail.google.com,2008:filter:${id}</id><updated>2026-11-13T00:00:00Z</updated><content/>
+${props}</entry>`;
+  const a = entry(1, prop("from", "a@example.com") + prop("shouldArchive", "true"));
+  const b = entry(2, prop("from", "b@example.com") + prop("shouldStar", "true"));
+  const app = runApp(makeStorage());
+  const toast = () => app._document.getElementById("toast").textContent;
+  app.importXMLText(GMAIL_XML(a + b));
+  assert.equal(app.exportableFilters().length, 2);
+  assert.match(toast(), /^Imported 2 filters\./);
+  // Re-importing the same file adds nothing.
+  app.importXMLText(GMAIL_XML(a + b));
+  assert.equal(app.exportableFilters().length, 2);
+  assert.match(toast(), /^Imported 0 filters\. 2 duplicates skipped \(already in your list\)\./);
+  // Partial overlap adds only the new ones.
+  const c = entry(3, prop("from", "c@example.com") + prop("shouldArchive", "true"));
+  app.importXMLText(GMAIL_XML(a + c));
+  assert.equal(app.exportableFilters().length, 3);
+  assert.match(toast(), /^Imported 1 filter\. 1 duplicate skipped \(already in your list\)\./);
+  // Duplicates inside one file collapse to one.
+  const d = entry(4, prop("from", "d@example.com") + prop("shouldArchive", "true"));
+  app.importXMLText(GMAIL_XML(d + d));
+  assert.equal(app.exportableFilters().length, 4);
+  assert.match(toast(), /^Imported 1 filter\. 1 duplicate skipped \(already in your list\)\./);
+  // Near-duplicates are not skipped: same sender, but a different
+  // label or an extra criterion makes a different filter.
+  const aLabel = entry(5, prop("from", "a@example.com") + prop("shouldArchive", "true") + prop("label", "News"));
+  const aSubject = entry(6, prop("from", "a@example.com") + prop("subject", "hi") + prop("shouldArchive", "true"));
+  app.importXMLText(GMAIL_XML(aLabel + aSubject));
+  assert.equal(app.exportableFilters().length, 6);
+  assert.match(toast(), /^Imported 2 filters\./);
+});
+
+test("an all-duplicate import still replaces the starter examples", () => {
+  const app = runApp(makeStorage());
+  const real = app.normalizeFilter({ from: "real@example.com", actions: { skip: true } });
+  const demo = app.normalizeFilter({ from: "demo@example.com", actions: { star: true }, example: true });
+  app.setFilters([real, demo]);
+  app.importXMLText(GMAIL_XML(`
+<entry><category term="filter"/><title>Mail Filter</title><id>tag:mail.google.com,2008:filter:1</id><updated>2026-11-13T00:00:00Z</updated><content/>
+<apps:property name="from" value="real@example.com"/><apps:property name="shouldArchive" value="true"/></entry>`));
+  // Nothing new imported, but the file brought a real filter, so the
+  // starter example is still replaced.
+  assert.equal(app.getFilters().length, 1);
+  assert.equal(app.getFilters()[0].example, false);
+  assert.match(
+    app._document.getElementById("toast").textContent,
+    /^Imported 0 filters\. 1 duplicate skipped \(already in your list\)\. The starter example was removed\./
+  );
+});
+
 test("cards show their position in the export order", () => {
   const app = runApp(makeStorage());
   const doc = app._document;
