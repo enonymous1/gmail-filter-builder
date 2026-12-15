@@ -1,5 +1,8 @@
 # Gmail Filter Builder
 
+[![CI](https://github.com/enonymous1/gmail-filter-builder/actions/workflows/test.yml/badge.svg)](https://github.com/enonymous1/gmail-filter-builder/actions/workflows/test.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
+
 Build Gmail filters by filling in a form — no account, no sign-in, no server. Fill in what a message matches, check off what Gmail should do with it, then download one file and import it straight into Gmail.
 
 **Live site:** https://enonymous1.github.io/gmail-filter-builder/
@@ -30,7 +33,7 @@ Everything runs locally in your browser. There is no backend, no account, and no
 - Action pills: a card above the list shows how many filters use each action — tap one to narrow the cards to that action (tap again to clear); view-only, so order and export are unchanged
 - Search: a box under the action pills filters the cards as you type — name, address, subject, label, or any word in the Gmail search text; it combines with the action pills
 - Export as `gmail-filters.xml` (download or copy to clipboard), with a live XML preview
-- Import an existing Gmail `mailFilters.xml` export — drag the file onto the drop zone, browse for it, or paste the XML — and edit those filters
+- Import an existing Gmail `mailFilters.xml` export — drag the file onto the drop zone, browse for it, or paste the XML — and edit those filters. Exact duplicates (same match, same actions) are skipped and counted in the confirmation toast, so importing the same file twice changes nothing
 - Clear all: one button empties the list, with a confirm first (even for just the starter examples); a cleared list stays empty on reload
 - Light / Dark / Auto theme picker (Auto is the default and follows the OS live; the choice is stored as the mode, not the resolved theme); thin themed scrollbars; responsive down to mobile widths, with the filter list in two columns on wide displays
 
@@ -48,8 +51,8 @@ Recording the YouTube tutorial for this tool? [docs/DEMO-SETUP.md](docs/DEMO-SET
 
 - **Autosave is local only.** The list autosaves to this browser's `localStorage` and survives refreshes, but there is no account, sync, or JSON backup yet — the XML download is still the durable copy. Clear your browser data and the working copy is gone.
 - **Gmail's 1,000-filter limit is enforced in the app.** The row above the list shows `n / 1000`, and adding past 1,000 is refused with an error. Editing an existing filter at the limit still works.
-- **Import reports what it skips.** Unknown properties and entries with neither match criteria nor actions are skipped with a reason instead of silently vanishing. An entry with actions but no criteria — a filter that matches all mail — imports so the Security check can flag it. Multi-label filters and `excludeChats` now round-trip.
-- **No duplicate detection at import time yet.** Importing the same file twice doubles the list. Use **Merge Similar** afterwards to combine or remove the duplicates.
+- **Import reports what it skips.** Unknown properties and entries with neither match criteria nor actions are skipped with a reason instead of silently vanishing. An entry with actions but no criteria — a filter that matches all mail — imports so the Security check can flag it. Multi-label filters and `excludeChats` round-trip (there is no Exclude-chats checkbox in the builder, but an imported filter's setting is preserved through edits and re-export).
+- **Import de-duplication is exact-match only.** A filter identical in criteria and actions to one already in your list — or earlier in the same file — is skipped and reported in the toast. Near-duplicates (same sender, different actions or criteria) still import; **Merge Similar** is the tool for those.
 - **Large lists have no virtualization.** Cards and table rows are persistent elements keyed by filter id, so filtering and searching don't rebuild the list, but a 1,000-filter list still keeps 1,000 elements in the DOM. See [Staff review](docs/STAFF-REVIEW.md) for the full list.
 
 ## Prerequisites
@@ -94,9 +97,9 @@ gmail-filter-builder/
     ├── workflows.md      # What CI runs, who publishes each action, and why
     └── assets/
         ├── architecture.svg   # Data-flow diagram (referenced below)
-        ├── hero.png           # Screenshot — capture before publishing (see shot list)
-        ├── import-dialog.png  # Screenshot — capture before publishing
-        └── round-trip.gif     # Animated demo — capture before publishing
+        ├── hero.png           # Planned screenshot — not captured yet (see shot list above)
+        ├── import-dialog.png  # Planned screenshot — not captured yet
+        └── round-trip.gif     # Planned animated demo — not captured yet
 ```
 
 ## Local Development
@@ -122,13 +125,13 @@ There is no build and no watcher. There is a test runner: the Gmail XML contract
 node --test tests/gmail-xml.test.js
 ```
 
-CI runs the same command on every push and pull request (`.github/workflows/test.yml`). Edit `index.html`, refresh the browser, and check the change — and run the tests whenever you touch `propsFor()`, `parseFiltersFromXML()`, `validateFilter()`, or the filter model. The remaining architectural weakness the staff review calls out is that the app is one ~2,600-line file with no modules and no types, so the review proposes splitting it into modules before the next feature lands.
+CI runs the same command on every push and pull request (`.github/workflows/test.yml`). Edit `index.html`, refresh the browser, and check the change — and run the tests whenever you touch `propsFor()`, `parseFiltersFromXML()`, `validateFilter()`, or the filter model. The remaining architectural weakness the staff review calls out is that the app is one ~2,650-line file with no modules and no types, so the review proposes splitting it into modules before the next feature lands.
 
 ### Manual smoke checklist
 
-1. Load the **Newsletters** template (the builder dialog opens), tap **Add filter** — the dialog closes, a third card appears, and the XML preview regenerates.
+1. Load the **Newsletters** template (the builder dialog opens), tap **Add filter** — the dialog closes, a sixth card appears (the five starters plus the new one), and the XML preview regenerates.
 2. Click **Download .xml** — the file contains `<feed xmlns="http://www.w3.org/2005/Atom">`, `<title>Mail Filters</title>`, and `shouldArchive` (not `shouldSkipArchive`) for a Skip-Inbox filter.
-3. Import that same file back via **Import Filters** (drop the file or paste the XML) — the dialog closes and the filters reappear with Skip Inbox and size intact.
+3. Import that same file back via **Import Filters** (drop the file or paste the XML) — the toast reports 1 duplicate skipped and the starter examples removed, leaving just your filter. Then **Clear all** and import the file once more — the filter reappears with Skip Inbox, Mark as read, and the Newsletters label intact.
 4. Try adding a filter with no match and no action — the form shows an error and adds nothing.
 5. Open the theme picker (top-right icon): Auto follows the OS light/dark setting live; Light and Dark pin the theme and survive a reload. No unreadable text in either mode.
 6. Switch the list to **Table** view — the same filters appear as rows, and switching back to Cards shows the cards again.
@@ -178,7 +181,7 @@ Import creates new filters — it does not overwrite your existing ones. Try it 
 
 ### Import existing filters into the app
 
-Export your current filters from Gmail (same tab → **Export**), then in the app click **Import Filters**: drop the `.xml` file onto the zone, browse for it, or paste the XML. Imported filters are added to your list, where you can edit, duplicate, delete, and re-export them. Importing replaces the starter examples if they are still there — they are demo data and never appear in an export. Two filters with the same match are kept as-is — the app does not de-duplicate on import, but **Merge Similar** can combine or remove them afterwards.
+Export your current filters from Gmail (same tab → **Export**), then in the app click **Import Filters**: drop the `.xml` file onto the zone, browse for it, or paste the XML. Imported filters are added to your list, where you can edit, duplicate, delete, and re-export them. Importing replaces the starter examples if they are still there — they are demo data and never appear in an export. Exact duplicates are skipped on import — importing the same file twice doesn't double the list, and the confirmation toast says how many were skipped. Near-duplicates (same match, different actions) are kept as-is; **Merge Similar** can combine or remove them afterwards.
 
 ## Architecture
 
@@ -188,7 +191,7 @@ The app is deliberately boring: one static file, no framework, no backend. The d
 
 - **Model:** an array of plain filter objects (`{ id, name, from, to, subject, has, hasNot, attach, sizeOp, sizeVal, sizeUnit, labels, excludeChats, example, actions }`). `example` marks the starter filters, which show in the list but never export. No class, no store — that is the first thing the staff review would change.
 - **Export:** `buildXML()` serializes the model to Gmail's Atom-feed XML, with `escXml()` escaping every value. The property-name mapping is the load-bearing contract — see the table in the review.
-- **Import:** `parseFiltersFromXML()` runs the reverse mapping through `DOMParser`, keeping Gmail's property names as the source of truth and the app's old names only as a backwards-compatibility fallback.
+- **Import:** `parseFiltersFromXML()` runs the reverse mapping through `DOMParser`, keeping Gmail's property names as the source of truth and the app's old names only as a backwards-compatibility fallback. `importXMLText()` then drops exact duplicates — identical criteria + actions (`dupKey`, the same key Merge Similar uses; the name is not in the XML, so it doesn't count) — against the current list and within the file itself, and reports the skipped count in the toast.
 - **View:** `render()` reconciles persistent card and table-row elements (keyed by filter id) against the model — filtering and searching only toggle which elements show, they don't rebuild the list. Simple and correct at small sizes; wasteful past a few hundred filters (no virtualization, no `DocumentFragment`).
 
 For the full analysis — what is solid, what is fragile, and what to fix first — read [docs/STAFF-REVIEW.md](docs/STAFF-REVIEW.md).
