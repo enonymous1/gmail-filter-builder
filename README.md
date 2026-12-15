@@ -7,12 +7,7 @@ Build Gmail filters by filling in a form — no account, no sign-in, no server. 
 
 **Live site:** https://enonymous1.github.io/gmail-filter-builder/
 
-<!-- SCREENSHOT 1 — docs/assets/hero.png (1280×720, light theme)
-     Place here, directly under the description above. Must show: the hero
-     headline, the five template cards, the builder dialog open with the
-     Newsletters template loaded, and two filter cards in the list.
-     Capture at 1280×720 from the live site; do not mock it.
-     Replace this comment with: ![Gmail Filter Builder — hero, templates, builder, and filter list](docs/assets/hero.png) -->
+![Gmail Filter Builder — hero headline, round-trip steps, and the five template cards](docs/assets/hero.png)
 
 ## Description
 
@@ -97,7 +92,7 @@ gmail-filter-builder/
     ├── workflows.md      # What CI runs, who publishes each action, and why
     └── assets/
         ├── architecture.svg   # Data-flow diagram (referenced below)
-        ├── hero.png           # Planned screenshot — not captured yet (see shot list above)
+        ├── hero.png           # Hero screenshot, captured from the live site (referenced above)
         ├── import-dialog.png  # Planned screenshot — not captured yet
         └── round-trip.gif     # Planned animated demo — not captured yet
 ```

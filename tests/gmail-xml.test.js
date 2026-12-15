@@ -467,6 +467,10 @@ test("privacy: no third-party requests; CSP hashes match the inline scripts", ()
   assert.ok(html.includes("assets/fonts/dm-sans-latin.woff2"));
   assert.ok(html.includes("assets/fonts/jetbrains-mono-latin.woff2"));
   assert.match(html, /<meta name="description" content="[^"]+"/);
+  // The og:image is metadata for link unfurlers, not a page request —
+  // but it must point at a screenshot that actually exists in the repo.
+  assert.match(html, /<meta property="og:image" content="https:\/\/enonymous1\.github\.io\/gmail-filter-builder\/docs\/assets\/hero\.png" \/>/);
+  assert.ok(fs.existsSync(path.resolve(path.dirname(INDEX), "docs/assets/hero.png")), "docs/assets/hero.png");
 });
 
 test("filter count sits in the view row, right of the Cards/Table toggle", () => {
